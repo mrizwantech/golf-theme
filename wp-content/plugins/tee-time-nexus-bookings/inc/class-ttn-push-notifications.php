@@ -378,6 +378,11 @@ function ttn_push_flush_booking_changes() {
         $type = ttn_push_booking_transition($before, $after);
         if ($type) {
             $booking = $after['booking'] ?: $before['booking'];
+            if ($type === 'booking.confirmed' && function_exists('ttn_sms_service_confirm_booking')) {
+                ttn_sms_service_confirm_booking($booking_id);
+            } elseif ($type === 'booking.rescheduled' && function_exists('ttn_sms_service_schedule_booking')) {
+                ttn_sms_service_schedule_booking($booking_id);
+            }
             $event_id = ttn_push_queue_booking_event($type, $booking);
             if ($event_id) {
                 $queued[] = $event_id;

@@ -98,7 +98,7 @@ if (have_posts()) {
 
             <h2>6. When we disclose information</h2>
             <p>We disclose information as needed for the following purposes:</p>
-            <p><strong>Service providers.</strong> Providers support hosting, databases, checkout and payments, messaging, security, technical support, and facility access. Relevant providers include Google/Firebase for cloud notification and backend services, Kisi for door-access services, Apple for Apple sign-in and iOS notification delivery, GoDaddy for payment processing, and our hosting and communication providers. WordPress and WooCommerce are the software supporting our website and checkout; use of that software does not by itself mean its developers receive all customer information.</p>
+            <p><strong>Service providers.</strong> Providers support hosting, databases, checkout and payments, messaging, security, technical support, and facility access. Relevant providers include Google/Firebase for cloud notification and backend services, Kisi for door-access services, Twilio for SMS, Apple for Apple sign-in and iOS notification delivery, GoDaddy for payment processing, and our hosting and communication providers. WordPress and WooCommerce are the software supporting our website and checkout; use of that software does not by itself mean its developers receive all customer information.</p>
             <p><strong>Authorized staff and event personnel.</strong> Employees, contractors, and event administrators receive information needed to handle bookings, memberships, registrations, access, and support.</p>
             <p><strong>At your direction.</strong> We may disclose information when you request it, share a booking, export a calendar event, or otherwise choose to communicate through another service.</p>
             <p><strong>Legal and protective purposes.</strong> We may disclose information to comply with applicable law or a valid legal process, investigate fraud, enforce agreements, or protect the rights and safety of customers, staff, or others.</p>
@@ -107,7 +107,10 @@ if (have_posts()) {
 
             <h2>7. Email, SMS, and promotional choices</h2>
             <p>We may send operational messages concerning your account, purchases, bookings, access, or events. These messages are separate from optional marketing communications.</p>
-            <p>Where offered, promotional email and SMS choices are collected separately. You can unsubscribe from promotional email using its unsubscribe link or contact us to change your preference. If promotional SMS is offered, its enrollment notice identifies the applicable message terms and opt-out method. Opting out of marketing does not cancel your account or bookings.</p>
+            <p>Service SMS and promotional email and SMS preferences can be managed in your account. You can unsubscribe from promotional email using its unsubscribe link, reply STOP to our texts, or contact us to change your preferences. STOP blocks both service and promotional texts from the same sender. Opting out of marketing does not cancel your account or bookings.</p>
+            <?php if (function_exists('ttn_sms_campaign_terms_url') && ttn_sms_campaign_terms_url()) : ?>
+                <p>See our <a href="<?php echo esc_url(ttn_sms_campaign_terms_url()); ?>">SMS terms</a> for text-message details.</p>
+            <?php endif; ?>
             <p>Push notification preferences can be managed through available app controls and device settings. Disabling notifications may mean that you miss a booking reminder, but it does not by itself change your reservation or access window.</p>
 
             <h2>8. Retention</h2>

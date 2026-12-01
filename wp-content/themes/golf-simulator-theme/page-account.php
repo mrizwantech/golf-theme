@@ -73,6 +73,11 @@ $profile_error = isset($_GET['profile_error']) ? sanitize_text_field(wp_unslash(
 $user_phone = get_user_meta($current_user->ID, 'phone_number', true);
 $user_sms_opt_in = get_user_meta($current_user->ID, 'sms_opt_in', true) === '1';
 $user_promo_opt_in = get_user_meta($current_user->ID, 'promo_opt_in', true) === '1';
+$promo_phone_changed = $user_promo_opt_in && function_exists('ttn_sms_campaign_phone_is_consented')
+    && !ttn_sms_campaign_phone_is_consented($current_user->ID, ttn_sms_campaign_phone((string) $user_phone));
+$service_phone = get_user_meta($current_user->ID, '_ttn_service_sms_phone', true);
+$service_phone_changed = $user_sms_opt_in && $service_phone !== '' && function_exists('ttn_sms_campaign_phone')
+    && $service_phone !== ttn_sms_campaign_phone((string) $user_phone);
 $name_parts = preg_split('/\s+/', trim($current_user->display_name));
 $account_initials = '';
 foreach (array_slice((array) $name_parts, 0, 2) as $name_part) {
@@ -166,12 +171,24 @@ foreach ($user_bookings as $booking) {
                     </label>
                     <label class="full-width checkbox-label">
                         <input type="checkbox" name="sms_opt_in" value="1" <?php checked($user_sms_opt_in); ?>>
-                        Text me about my bookings and tee time offers
+                        Text me about my account, bookings, membership, reminders, and door unlocks
                     </label>
                     <label class="full-width checkbox-label">
                         <input type="checkbox" name="promo_opt_in" value="1" <?php checked($user_promo_opt_in); ?>>
                         Send me promotional emails and text messages about offers
                     </label>
+                    <p class="full-width">Text frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help. Consent is not a condition of purchase.
+                        <?php if (function_exists('ttn_sms_campaign_terms_url') && ttn_sms_campaign_terms_url()) : ?>
+                            <a href="<?php echo esc_url(ttn_sms_campaign_terms_url()); ?>" target="_blank" rel="noopener">SMS terms</a> and
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" target="_blank" rel="noopener">privacy policy</a>.
+                    </p>
+                    <?php if ($promo_phone_changed) : ?>
+                        <p class="full-width">Your phone number changed. To opt in to promotional texts at the new number, uncheck the promotional preference and save, then check it and save again. If you previously replied STOP, reply START to our texting number as well.</p>
+                    <?php endif; ?>
+                    <?php if ($service_phone_changed) : ?>
+                        <p class="full-width">Your phone number changed. To receive account and booking texts at the new number, uncheck the service text preference and save, then check it and save again. If you previously replied STOP, reply START to our texting number as well.</p>
+                    <?php endif; ?>
                 </div>
                 <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Save Preferences</button>
             </form>

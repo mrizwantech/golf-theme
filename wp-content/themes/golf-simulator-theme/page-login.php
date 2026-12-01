@@ -109,12 +109,18 @@ get_header();
                     </label>
                     <label class="full-width checkbox-label">
                         <input type="checkbox" name="sms_opt_in" id="ttn-sms-opt-in" value="1">
-                        Text me about my bookings and tee time offers
+                        Text me about my account, bookings, membership, reminders, and door unlocks
                     </label>
                     <label class="full-width checkbox-label">
                         <input type="checkbox" name="promo_opt_in" value="1">
                         Send me promotional emails and text messages about offers
                     </label>
+                    <p class="full-width">Text frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help. Consent is not a condition of purchase.
+                        <?php if (function_exists('ttn_sms_campaign_terms_url') && ttn_sms_campaign_terms_url()) : ?>
+                            <a href="<?php echo esc_url(ttn_sms_campaign_terms_url()); ?>" target="_blank" rel="noopener">SMS terms</a> and
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" target="_blank" rel="noopener">privacy policy</a>.
+                    </p>
                 </div>
                 <button type="submit" class="btn btn-primary full-width" id="ttn-register-submit">Create Account</button>
             </form>

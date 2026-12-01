@@ -85,6 +85,8 @@ function wp_timezone() { return new DateTimeZone('America/Toronto'); }
 function wp_timezone_string() { return 'America/Toronto'; }
 function wp_strip_all_tags($v) { return strip_tags($v); }
 function ttn_get_bay_display_name($bay) { return 'Bay ' . strtoupper($bay); }
+function ttn_sms_service_confirm_booking($id) { $GLOBALS['sms_confirmations'][] = $id; }
+function ttn_sms_service_schedule_booking($id) { $GLOBALS['sms_reschedules'][] = $id; }
 function get_post_type($id) { return isset($GLOBALS['posts'][$id]) ? 'ttn_booking' : false; }
 function get_post_meta($id, $key, $single = true) { return $GLOBALS['posts'][$id][$key] ?? ''; }
 function update_post_meta($id, $key, $value) {
@@ -145,6 +147,7 @@ reset_requests();
 paid_booking(100, '2026-10-08', '6:00 PM');
 shutdown();
 check(sent_types() === array('booking.confirmed'), 'paid booking sends a confirmation');
+check($GLOBALS['sms_confirmations'] === array(100), 'paid parent booking triggers SMS confirmation');
 $body = last_body();
 check($body['data']['booking'] === array('booking_id' => 100, 'customer_id' => 7, 'start_at' => '2026-10-08T18:00:00-04:00', 'end_at' => '2026-10-08T20:00:00-04:00', 'timezone' => 'America/Toronto', 'bay' => 'Bay BAY-1'), 'booking payload: ' . json_encode($body['data']['booking']));
 check(preg_match('/^booking\.100\.confirmed\.[0-9a-f]{16}$/', $body['event_id']) === 1, 'deterministic confirmation id');
@@ -166,6 +169,7 @@ paid_booking(200, '2026-10-08', '7:00 PM', array('ttn_booking_payment_status' =>
 paid_booking(101, '2026-10-08', '7:00 PM', array('ttn_booking_parent_id' => 100));
 shutdown();
 check(sent_types() === array(), 'unpaid and child bookings are silent');
+check($GLOBALS['sms_confirmations'] === array(100), 'unpaid and child bookings do not trigger SMS');
 
 // 4. Rescheduling (customer edit, admin edit or extension) sends one rescheduled event.
 reset_requests();
@@ -173,6 +177,7 @@ update_post_meta(100, 'ttn_booking_time', '8:00 PM');
 update_post_meta(100, 'ttn_booking_status', 'updated');
 shutdown();
 check(sent_types() === array('booking.rescheduled'), 'reschedule detected');
+check($GLOBALS['sms_reschedules'] === array(100), 'reschedule updates SMS reminders');
 check(last_body()['data']['booking']['start_at'] === '2026-10-08T20:00:00-04:00', 'rescheduled start');
 $GLOBALS['captured'][] = end($GLOBALS['requests']);
 

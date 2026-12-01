@@ -106,6 +106,10 @@ function wc_get_order($id) { return $GLOBALS['order']; }
 function wc_load_cart() {}
 function wc_get_checkout_url() { return 'https://example.test/checkout'; }
 function wp_generate_password($length, $special) { return str_repeat('x', $length); }
+function wp_generate_uuid4() { return 'test-' . uniqid(); }
+function ttn_sms_service_membership($user_id, $event, $type, $package = '', $date = '') {
+    $GLOBALS['sms_membership'][] = array('user' => $user_id, 'event' => $event, 'type' => $type, 'package' => $package, 'date' => $date);
+}
 function set_transient($key, $value, $ttl) { $GLOBALS['transients'][$key] = $value; return true; }
 function add_query_arg($key, $value, $url) { return $url . '?' . $key . '=' . $value; }
 function check_management($condition, $message) { if (!$condition) throw new RuntimeException($message); }
@@ -115,6 +119,7 @@ function reset_member($key = 'ALBATROSS') {
     $GLOBALS['meta'] = array();
     $GLOBALS['events'] = array();
     $GLOBALS['options'] = array();
+    $GLOBALS['sms_membership'] = array();
     $GLOBALS['save_fails'] = $GLOBALS['schedule_fails'] = $GLOBALS['meta_fails'] = false;
     $GLOBALS['wpdb']->rows[1] = (object) array(
         'id' => 10, 'user_id' => 1, 'package_name' => $key, 'package_slug' => strtolower($key),
@@ -145,24 +150,29 @@ try {
     $GLOBALS['options']['ttn_membership_change_lock_1'] = time() - 121;
     $result = golf_simulator_theme_manage_membership(1, 'cancel', '', $revision);
     check_management(!is_wp_error($result), 'A stale lock must recover.');
+    check_management(end($GLOBALS['sms_membership'])['type'] === 'cancel_scheduled', 'Scheduling cancellation triggers its SMS.');
     check_management($wpdb->rows[1]->status === 'active' && $wpdb->rows[1]->payment_status === 'paid', 'Cancellation must retain paid benefits until period end.');
     check_management($meta[1]['_ttn_membership_change']['effective_at'] === golf_simulator_theme_membership_period_end($wpdb->rows[1]), 'Use website timezone and exact billing date.');
     check_management(strpos(end($mail), 'EAGLE') !== false && strpos(end($mail), 'ALBATROSS') === false, 'Emails must use EAGLE.');
     expect_error(golf_simulator_theme_manage_membership(1, 'change', 'PAR', $revision), 'membership_change_pending');
     check_management(!is_wp_error(golf_simulator_theme_manage_membership(1, 'undo', '', $revision)) && !$meta[1], 'Scheduled cancellation can be removed.');
+    check_management(end($GLOBALS['sms_membership'])['type'] === 'change_removed', 'Undo triggers its SMS.');
     golf_simulator_theme_manage_membership(1, 'cancel', '', $revision);
     $meta[1]['_ttn_membership_change']['effective_at'] = time() - 1;
     $cancelled = golf_simulator_theme_get_user_membership_record(1);
     check_management($cancelled->status === 'cancelled' && $cancelled->payment_status === 'cancelled', 'A late cron must not allow cancelled membership on read.');
+    check_management(end($GLOBALS['sms_membership'])['type'] === 'cancelled', 'Applied cancellation triggers its SMS.');
     check_management(!$meta[1] && !isset($events[1]), 'Applied changes must clear scheduling metadata.');
     check_management(in_array('ttn_membership_record_saved', array_column($GLOBALS['fired'], 0), true), 'Cancellation must trigger existing Kisi revocation hook.');
 
     $revision = reset_member();
     golf_simulator_theme_manage_membership(1, 'change', 'PAR', $revision);
+    check_management(end($GLOBALS['sms_membership'])['type'] === 'downgrade_scheduled', 'Scheduling a downgrade triggers its SMS.');
     check_management($wpdb->rows[1]->package_name === 'ALBATROSS', 'Downgrade must retain current tier before period end.');
     $meta[1]['_ttn_membership_change']['effective_at'] = time() - 1;
     $downgraded = golf_simulator_theme_get_user_membership_record(1);
     check_management($downgraded->package_name === 'PAR' && $downgraded->status === 'pending' && $downgraded->payment_status === 'pending', 'Downgrade must never grant an unpaid next month.');
+    check_management(end($GLOBALS['sms_membership'])['type'] === 'downgraded', 'Applied downgrade triggers its SMS.');
 
     $revision = reset_member('PAR');
     $before = clone $wpdb->rows[1];
@@ -209,12 +219,14 @@ try {
         public function save() {}
     };
     golf_simulator_theme_process_membership_wc_order(123);
+    check_management(end($GLOBALS['sms_membership'])['type'] === 'upgrade', 'Paid upgrades trigger their SMS.');
     check_management($wpdb->rows[1]->package_name === 'ALBATROSS' && $wpdb->rows[1]->status === 'active', 'Only successful payment activates the upgrade.');
     check_management($wpdb->rows[1]->start_date === $before->start_date && $wpdb->rows[1]->next_billing_date === $before->next_billing_date, 'Prorated upgrades must preserve the original paid cycle.');
     check_management($GLOBALS['order']->meta['_membership_processed'] === 'yes', 'Successful payment must be idempotently recorded.');
     $paid = clone $wpdb->rows[1];
     golf_simulator_theme_process_membership_wc_order(123);
     check_management($wpdb->rows[1] == $paid, 'Repeated payment hooks must not reset the period.');
+    check_management(count($GLOBALS['sms_membership']) === 1, 'Repeated payment hooks must not trigger another SMS.');
     unset($GLOBALS['order']->meta['_membership_processed']);
     $wpdb->rows[1]->next_billing_date = '2020-01-01 00:00:00';
     golf_simulator_theme_process_membership_wc_order(123);

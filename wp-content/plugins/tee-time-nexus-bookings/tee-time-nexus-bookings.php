@@ -17,6 +17,10 @@ require_once __DIR__ . '/inc/class-ttn-mobile-checkout-bridge.php';
 require_once __DIR__ . '/inc/class-ttn-kisi-connection.php';
 require_once __DIR__ . '/inc/class-ttn-kisi-access.php';
 require_once __DIR__ . '/inc/class-ttn-push-notifications.php';
+require_once __DIR__ . '/inc/class-ttn-twilio.php';
+require_once __DIR__ . '/inc/class-ttn-sms-campaigns.php';
+require_once __DIR__ . '/inc/ttn-sms-messages.php';
+require_once __DIR__ . '/inc/class-ttn-sms-service.php';
 
 // Block anonymous access to the users endpoint (used for enumeration attacks) while leaving other REST routes untouched.
 add_filter('rest_endpoints', function ($endpoints) {

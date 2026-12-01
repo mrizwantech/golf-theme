@@ -82,6 +82,10 @@ function golf_simulator_theme_apply_due_membership_change($user_id, $membership)
             error_log('TTN scheduled membership cleanup failed for account ' . $user_id);
         }
         wp_clear_scheduled_hook('ttn_membership_change_due', array($user_id));
+        if (function_exists('ttn_sms_service_membership')) {
+            $event = isset($change['sms_event_id']) ? $change['sms_event_id'] : hash('sha256', wp_json_encode($change) . ':' . $user_id);
+            ttn_sms_service_membership($user_id, 'applied:' . $event, 'cancel' === $change['action'] ? 'cancelled' : 'downgraded', golf_simulator_theme_get_membership_package_display_name($key));
+        }
         return (object) array_merge($data, array('updated_at' => current_time('mysql')));
     } finally {
         delete_option($lock);
@@ -174,6 +178,10 @@ function golf_simulator_theme_manage_membership($user_id, $action, $package_name
             }
             wp_clear_scheduled_hook('ttn_membership_change_due', array($user_id));
             do_action('ttn_membership_change_scheduled', $user_id);
+            if ($pending && function_exists('ttn_sms_service_membership')) {
+                $event = isset($pending['sms_event_id']) ? $pending['sms_event_id'] : hash('sha256', wp_json_encode($pending) . ':' . $user_id);
+                ttn_sms_service_membership($user_id, 'removed:' . $event, 'change_removed');
+            }
             return array('message' => 'Scheduled change removed. Your current membership continues.');
         }
         if ($pending) {
@@ -201,7 +209,7 @@ function golf_simulator_theme_manage_membership($user_id, $action, $package_name
             }
             return array('checkout' => array('package' => $key, 'is_upgrade' => true, 'custom_price' => $amount, 'revision' => $revision));
         }
-        $change = array('action' => 'cancel' === $action ? 'cancel' : 'downgrade', 'package' => $key, 'effective_at' => $end);
+        $change = array('action' => 'cancel' === $action ? 'cancel' : 'downgrade', 'package' => $key, 'effective_at' => $end, 'sms_event_id' => wp_generate_uuid4());
         $scheduled = wp_schedule_single_event($end, 'ttn_membership_change_due', array($user_id), true);
         if (is_wp_error($scheduled) || false === $scheduled) {
             return new WP_Error('membership_schedule_failed', 'Unable to schedule your membership change. Please try again.', array('status' => 503));
@@ -215,6 +223,9 @@ function golf_simulator_theme_manage_membership($user_id, $action, $package_name
         $message = 'cancel' === $action
             ? 'Cancellation scheduled. Your current benefits continue until the paid period ends. No refund is issued.'
             : 'Downgrade scheduled. Your current benefits continue until the paid period ends. Pay for the new tier after that date to activate it.';
+        if (function_exists('ttn_sms_service_membership')) {
+            ttn_sms_service_membership($user_id, 'scheduled:' . $change['sms_event_id'], 'cancel' === $action ? 'cancel_scheduled' : 'downgrade_scheduled', golf_simulator_theme_get_membership_package_display_name($key), $date);
+        }
         if (!golf_simulator_theme_send_membership_confirmation($user_id, $key, 0, 'paid', $message . ' Effective ' . $date . '.')) {
             error_log('TTN scheduled membership confirmation email failed for account ' . $user_id);
             $message .= ' Your change was saved, but the confirmation email could not be sent.';

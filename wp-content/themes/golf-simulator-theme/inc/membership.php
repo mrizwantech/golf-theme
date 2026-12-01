@@ -502,6 +502,9 @@ function golf_simulator_theme_process_membership_wc_order($order_id) {
                 delete_user_meta($user_id, '_membership_upgrade_balance');
                 delete_user_meta($user_id, '_ttn_membership_payment_notice');
 
+                if (function_exists('ttn_sms_service_membership')) {
+                    ttn_sms_service_membership($user_id, 'order:' . $order_id, $is_upgrade ? 'upgrade' : 'signup', golf_simulator_theme_get_membership_package_display_name($package_name));
+                }
                 golf_simulator_theme_send_membership_confirmation(
                     $user_id,
                     $package_name,
@@ -1598,6 +1601,9 @@ function golf_simulator_theme_process_membership_management() {
         'upgrade' => 'Membership upgrade confirmed',
     );
     $action_subject = $action_labels[$action] ?? 'Membership updated';
+    if ('pause' === $action && function_exists('ttn_sms_service_membership')) {
+        ttn_sms_service_membership($user_id, 'pause:' . wp_generate_uuid4(), 'paused');
+    }
     golf_simulator_theme_send_membership_confirmation($user_id, $package_name, 0, $payment_status, $action_subject);
 
     wp_safe_redirect(add_query_arg(array('membership_updated' => '1'), home_url('/my-account/')));
