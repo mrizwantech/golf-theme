@@ -127,6 +127,7 @@ function check_test($condition, $message) {
 ob_start();
 require dirname(__DIR__) . '/footer.php';
 $footer_html = ob_get_clean();
+check_test(strpos($footer_html, 'DBA of Far Nexus LLC') !== false, 'Footer must display the correct company name.');
 
 check_test(strpos($footer_html, 'Privacy Policy') !== false, 'Footer must contain the text "Privacy Policy".');
 check_test(strpos($footer_html, 'class="footer-privacy-link"') !== false, 'Footer must use class "footer-privacy-link".');

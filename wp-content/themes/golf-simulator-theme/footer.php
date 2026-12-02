@@ -2,7 +2,7 @@
     <div class="container footer-inner">
         <div>
             <strong>Tee Time Nexus</strong><br>
-            <span>DBA of Far Nexes LLC</span><br>
+            <span>DBA of Far Nexus LLC</span><br>
             <span>Mooresville, North Carolina</span>
         </div>
         <div class="footer-location">
