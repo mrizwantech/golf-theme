@@ -5,6 +5,7 @@ if (PHP_SAPI !== 'cli') {
 }
 define('ABSPATH', __DIR__ . '/');
 define('MINUTE_IN_SECONDS', 60);
+define('TTN_MEMBERSHIPS_OPEN', true);
 $options = array();
 $meta = array();
 $events = array();

@@ -13,7 +13,8 @@ $selected_package = isset($_GET['package']) ? strtoupper(sanitize_text_field(wp_
             <?php else : ?>
             <div class="section-heading section-heading-center">
                 <h1 class="kicker">Membership</h1>
-                <h3 class="section-title">Choose Your Tee Time Experience</h3>
+                <h3 class="section-title">Memberships Opening Soon</h3>
+                <p>We are confirming our opening date. Choose a plan to sign up for an alert, and we will let you know as soon as membership enrollment opens.</p>
             </div>
 
             <?php echo do_shortcode('[golf_simulator_membership_packages]'); ?>

@@ -47,12 +47,9 @@ function golf_simulator_theme_send_opening_signup_email($email, $full_name = '')
     $membership_url = home_url('/membership/');
     $subject = 'Tee Time Nexus Opening Signup';
     $body = '<p style="margin:0 0 16px;color:#4b5563;font-size:15px;line-height:1.6;"><strong>Thanks for signing up, ' . esc_html($display_name) . '!</strong></p>'
-        . '<p style="margin:0 0 16px;color:#4b5563;font-size:15px;line-height:1.6;">You are officially on the <strong>Tee Time Nexus Opening List</strong> for our upcoming launch in <strong>Mooresville, NC</strong>, and we are getting closer!</p>'
-        . '<p style="margin:0 0 22px;color:#4b5563;font-size:15px;line-height:1.6;">As one of our early supporters, we are excited to offer a <strong>special early-opening membership deal</strong> for a limited time.</p>'
-        . '<h2 style="margin:0 0 10px;color:#111827;font-size:18px;">Early Membership Special</h2>'
-        . '<p style="margin:0 0 18px;color:#4b5563;font-size:15px;line-height:1.6;">Lock in our special launch membership pricing before we officially open.</p>';
-    $body_after_cta = '<p style="margin:0 0 16px;color:#4b5563;font-size:15px;line-height:1.6;">This is your chance to become a Tee Time Nexus member early and take advantage of <strong>exclusive launch pricing and member benefits</strong>.</p>'
-        . '<p style="margin:0 0 8px;color:#4b5563;font-size:15px;line-height:1.6;">We will also keep you updated with:</p>'
+        . '<p style="margin:0 0 16px;color:#4b5563;font-size:15px;line-height:1.6;">You are on the <strong>Tee Time Nexus Opening List</strong> for our upcoming launch in <strong>Mooresville, NC</strong>.</p>'
+        . '<p style="margin:0 0 22px;color:#4b5563;font-size:15px;line-height:1.6;">We are still confirming our opening date. We will email you as soon as memberships are available, along with updates about opening events and early booking opportunities.</p>';
+    $body_after_cta = '<p style="margin:0 0 8px;color:#4b5563;font-size:15px;line-height:1.6;">We will keep you updated with:</p>'
         . '<ul style="margin:0 0 22px;padding-left:22px;color:#4b5563;font-size:15px;line-height:1.8;"><li>Grand Opening announcements</li><li>Early booking opportunities</li><li>Special launch events</li><li>Exclusive member offers</li></ul>'
         . '<p style="margin:0 0 22px;color:#4b5563;font-size:15px;line-height:1.6;">We cannot wait to welcome you and show you what <strong>Tee Time Nexus</strong> is all about!</p>'
         . '<h2 style="margin:0 0 10px;color:#111827;font-size:18px;">Find Us</h2>';
@@ -61,7 +58,7 @@ function golf_simulator_theme_send_opening_signup_email($email, $full_name = '')
         'Opening Signup',
         'Welcome to Tee Time Nexus!',
         $body,
-        'Check Out Our Membership Special',
+        'View Membership Options',
         $membership_url
     );
     // Insert the remaining paragraphs right after the CTA button, before the location card.
@@ -175,12 +172,21 @@ function golf_simulator_theme_ensure_welcome_page() {
 }
 add_action('init', 'golf_simulator_theme_ensure_welcome_page');
 
-function golf_simulator_theme_render_welcome_signup_form() {
+function golf_simulator_theme_render_welcome_signup_form($atts = array()) {
+    $atts = shortcode_atts(array('source' => 'homepage_waitlist'), $atts, 'welcome_signup_form');
+    $source = 'membership_waitlist' === sanitize_key($atts['source']) ? 'membership_waitlist' : 'homepage_waitlist';
+
     if (isset($_GET['success'])) {
+        if ('membership_waitlist' === sanitize_key(wp_unslash($_GET['source'] ?? ''))) {
+            return '<div class="welcome-success"><strong>Thanks!</strong> You are signed up for a membership opening alert. We will email you as soon as enrollment opens.</div>';
+        }
         return '<div class="welcome-success"><strong>Thanks!</strong> You are on the welcome list for launch updates.</div>';
     }
 
     if (isset($_GET['error'])) {
+        if ('membership_waitlist' === sanitize_key(wp_unslash($_GET['source'] ?? ''))) {
+            return '<div class="welcome-error">Please enter a valid email address.</div>';
+        }
         return '<div class="welcome-error">Please enter both your email address and phone number.</div>';
     }
 
@@ -189,6 +195,7 @@ function golf_simulator_theme_render_welcome_signup_form() {
     <div class="welcome-signup-wrap">
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="welcome-signup-form">
             <input type="hidden" name="action" value="golf_simulator_welcome_signup">
+            <input type="hidden" name="signup_source" value="<?php echo esc_attr($source); ?>">
             <?php wp_nonce_field('golf_simulator_welcome_signup', 'golf_simulator_welcome_nonce'); ?>
 
             <div class="welcome-field">
@@ -201,14 +208,16 @@ function golf_simulator_theme_render_welcome_signup_form() {
                 <input id="welcome_email" type="email" name="email" placeholder="Email Address" required />
             </div>
 
-            <div class="welcome-field">
-                <label for="welcome_phone">Phone Number</label>
-                <input id="welcome_phone" type="tel" name="phone" placeholder="Phone Number" required />
-            </div>
+            <?php if ('membership_waitlist' !== $source) : ?>
+                <div class="welcome-field">
+                    <label for="welcome_phone">Phone Number</label>
+                    <input id="welcome_phone" type="tel" name="phone" placeholder="Phone Number" required />
+                </div>
+            <?php endif; ?>
 
-            <button type="submit" class="btn btn-primary">GET EARLY ACCESS</button>
+            <button type="submit" class="btn btn-primary"><?php echo 'membership_waitlist' === $source ? 'GET MEMBERSHIP ALERTS' : 'GET EARLY ACCESS'; ?></button>
         </form>
-        <p class="welcome-footnote">We’ll only contact you with Tee Time Nexus updates and launch information.</p>
+        <p class="welcome-footnote"><?php echo 'membership_waitlist' === $source ? 'We’ll email you when membership enrollment opens.' : 'We’ll only contact you with Tee Time Nexus updates and launch information.'; ?></p>
     </div>
     <?php
     return ob_get_clean();
@@ -223,9 +232,13 @@ function golf_simulator_theme_process_welcome_signup() {
     $full_name = sanitize_text_field(wp_unslash($_POST['full_name'] ?? ''));
     $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
     $phone = sanitize_text_field(wp_unslash($_POST['phone'] ?? ''));
+    $requested_source = sanitize_key(wp_unslash($_POST['signup_source'] ?? ''));
+    $source = in_array($requested_source, array('homepage_waitlist', 'membership_waitlist'), true)
+        ? $requested_source
+        : 'homepage_waitlist';
 
-    if (empty($email) || empty($phone)) {
-        wp_safe_redirect(home_url('/welcome?error=1'));
+    if (!is_email($email) || ('homepage_waitlist' === $source && empty($phone))) {
+        wp_safe_redirect(add_query_arg(array('error' => '1', 'source' => $source), home_url('/welcome/')));
         exit;
     }
 
@@ -234,31 +247,31 @@ function golf_simulator_theme_process_welcome_signup() {
     $sms_table = $wpdb->prefix . 'welcome_sms_signups';
 
     $existing = $wpdb->get_var($wpdb->prepare("SELECT id FROM $table_name WHERE email = %s LIMIT 1", $email));
+    $signup_data = array(
+        'full_name' => $full_name,
+        'source' => $source,
+        'channel' => 'email',
+    );
+    $signup_formats = array('%s', '%s', '%s');
+    if (!empty($phone)) {
+        $signup_data['phone'] = $phone;
+        $signup_formats[] = '%s';
+    }
 
     if ($existing) {
         $wpdb->update(
             $table_name,
-            array(
-                'full_name' => $full_name,
-                'phone' => $phone,
-                'source' => 'homepage_waitlist',
-                'channel' => 'email',
-            ),
+            $signup_data,
             array('id' => $existing),
-            array('%s', '%s', '%s', '%s'),
+            $signup_formats,
             array('%d')
         );
     } else {
+        $signup_data['email'] = $email;
         $wpdb->insert(
             $table_name,
-            array(
-                'full_name' => $full_name,
-                'email' => $email,
-                'phone' => $phone,
-                'source' => 'homepage_waitlist',
-                'channel' => 'email',
-            ),
-            array('%s', '%s', '%s', '%s', '%s')
+            $signup_data,
+            array_merge($signup_formats, array('%s'))
         );
     }
 
@@ -273,7 +286,7 @@ function golf_simulator_theme_process_welcome_signup() {
                 array(
                     'full_name' => $full_name,
                     'email' => $email,
-                    'source' => 'homepage_waitlist',
+                    'source' => $source,
                     'status' => 'pending',
                 ),
                 array('id' => $sms_existing),
@@ -287,7 +300,7 @@ function golf_simulator_theme_process_welcome_signup() {
                     'full_name' => $full_name,
                     'email' => $email,
                     'phone' => $phone,
-                    'source' => 'homepage_waitlist',
+                    'source' => $source,
                     'status' => 'pending',
                 ),
                 array('%s', '%s', '%s', '%s', '%s')
@@ -295,7 +308,7 @@ function golf_simulator_theme_process_welcome_signup() {
         }
     }
 
-    wp_safe_redirect(home_url('/welcome?success=1'));
+    wp_safe_redirect(add_query_arg(array('success' => '1', 'source' => $source), home_url('/welcome/')));
     exit;
 }
 add_action('admin_post_nopriv_golf_simulator_welcome_signup', 'golf_simulator_theme_process_welcome_signup');

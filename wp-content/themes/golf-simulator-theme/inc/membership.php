@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/membership-management.php';
 
+function golf_simulator_theme_memberships_open_for_signup() {
+    return defined('TTN_MEMBERSHIPS_OPEN') && (bool) TTN_MEMBERSHIPS_OPEN;
+}
+
 function golf_simulator_theme_create_membership_table() {
     global $wpdb;
 
@@ -287,6 +291,11 @@ function golf_simulator_theme_sync_membership_products() {
 add_action('init', 'golf_simulator_theme_sync_membership_products', 20);
 
 function golf_simulator_theme_add_membership_to_cart_and_redirect($package_name, $is_upgrade = false, $custom_price = null) {
+    if (!golf_simulator_theme_memberships_open_for_signup()) {
+        wp_safe_redirect(add_query_arg('package', rawurlencode($package_name), home_url('/membership/')));
+        exit;
+    }
+
     if (get_current_user_id()) {
         $allowed = golf_simulator_theme_require_contact_email(get_current_user_id());
         if (is_wp_error($allowed)) {
@@ -556,6 +565,13 @@ function golf_simulator_theme_handle_membership_join_redirect() {
         $package = strtoupper($package);
         $packages = golf_simulator_theme_get_default_membership_packages();
         if (isset($packages[$package])) {
+            if (!golf_simulator_theme_memberships_open_for_signup()) {
+                if (isset($_GET['join_membership'])) {
+                    wp_safe_redirect(add_query_arg('package', rawurlencode($package), home_url('/membership/')));
+                    exit;
+                }
+                return;
+            }
             golf_simulator_theme_add_membership_to_cart_and_redirect($package);
         }
     }
@@ -1659,13 +1675,13 @@ function golf_simulator_theme_render_membership_signup($package_name) {
         return '<p>' . esc_html__('That membership package is not available. Please choose another package.', 'golf-simulator-theme') . '</p>';
     }
 
-    $price = !empty($package['discount_price']) ? $package['discount_price'] : $package['price'];
     ob_start();
     ?>
     <article class="entry-content membership-signup-card">
-        <div class="kicker">Membership Tier</div>
-        <h1>Join <?php echo esc_html($package['title']); ?></h1>
-        <p class="membership-signup-summary">Selected Plan: <strong><?php echo esc_html($package['title']); ?></strong> · <strong>$<?php echo esc_html($price); ?></strong><?php echo esc_html($package['billing']); ?></p>
+        <div class="kicker">Memberships Opening Soon</div>
+        <h1>Get notified when memberships open</h1>
+        <p>We are confirming our opening date. Sign up for an alert and we will let you know as soon as membership enrollment opens.</p>
+        <p class="membership-signup-summary">Interested in the <strong><?php echo esc_html($package['title']); ?></strong> plan? Join the opening alert list below.</p>
 
         <?php if (!empty($package['features'])) : ?>
             <ul style="margin: 0 0 24px; padding-left: 20px; line-height: 1.8;">
@@ -1675,6 +1691,11 @@ function golf_simulator_theme_render_membership_signup($package_name) {
             </ul>
         <?php endif; ?>
 
+        <?php echo do_shortcode('[welcome_signup_form source="membership_waitlist"]'); ?>
+
+        <?php /* Restore this checkout form when membership enrollment opens.
+        $price = !empty($package['discount_price']) ? $package['discount_price'] : $package['price'];
+        ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <input type="hidden" name="action" value="golf_simulator_membership_signup">
             <input type="hidden" name="package_name" value="<?php echo esc_attr($package_name); ?>">
@@ -1682,6 +1703,7 @@ function golf_simulator_theme_render_membership_signup($package_name) {
             <p style="margin-bottom: 20px;">You will complete your secure payment and account setup on the next screen.</p>
             <button class="btn btn-primary" type="submit">Proceed to Secure Checkout ($<?php echo esc_html($price); ?>)</button>
         </form>
+        <?php */ ?>
     </article>
     <?php
     return ob_get_clean();
@@ -1725,7 +1747,8 @@ function golf_simulator_theme_render_membership_packages() {
             $card_background = 'linear-gradient(135deg, rgba(3, 20, 20, 0.95) 0%, rgba(2, 13, 13, 0.85) 100%)';
         }
         $title_key = strtolower($data['title']);
-        $button_label = sprintf("LET'S %s", strtoupper($data['title']));
+        $button_label = 'GET OPENING ALERTS';
+        // Previous checkout CTA: $button_label = sprintf("LET'S %s", strtoupper($data['title']));
         ?>
         <article class="membership-card<?php echo $data['featured'] ? ' featured' : ''; ?>">
             <div class="membership-card-art membership-card-art-<?php echo esc_attr(sanitize_html_class($title_key)); ?>" style="background-image: <?php echo esc_attr($card_background); ?>;">

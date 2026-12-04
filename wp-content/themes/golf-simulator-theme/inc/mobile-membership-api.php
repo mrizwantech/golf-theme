@@ -65,6 +65,9 @@ function golf_simulator_theme_mobile_membership_manage(WP_REST_Request $request)
         return $result;
     }
     if (!empty($result['checkout'])) {
+        if (!golf_simulator_theme_memberships_open_for_signup()) {
+            return new WP_Error('membership_sales_closed', 'Membership enrollment is not open yet. Sign up on the website to get an opening alert.', array('status' => 403));
+        }
         return golf_simulator_theme_mobile_membership_checkout_bridge($user->ID, $result['checkout']);
     }
     $response = rest_ensure_response(array('message' => $result['message'], 'membership' => golf_simulator_theme_membership_management_record($user->ID)));
@@ -88,6 +91,10 @@ function golf_simulator_theme_mobile_membership_checkout_bridge($user_id, $check
 }
 
 function golf_simulator_theme_mobile_membership_checkout(WP_REST_Request $request) {
+    if (!golf_simulator_theme_memberships_open_for_signup()) {
+        return new WP_Error('membership_sales_closed', 'Membership enrollment is not open yet. Sign up on the website to get an opening alert.', array('status' => 403));
+    }
+
     $user = $request->get_param('ttn_auth_user');
     if (!$user instanceof WP_User) {
         return new WP_Error('membership_not_authenticated', 'You must be logged in.', array('status' => 401));
@@ -111,6 +118,10 @@ function golf_simulator_theme_mobile_membership_checkout(WP_REST_Request $reques
 }
 
 function golf_simulator_theme_mobile_membership_guest_checkout(WP_REST_Request $request) {
+    if (!golf_simulator_theme_memberships_open_for_signup()) {
+        return new WP_Error('membership_sales_closed', 'Membership enrollment is not open yet. Sign up on the website to get an opening alert.', array('status' => 403));
+    }
+
     $email = sanitize_email($request->get_param('email'));
     $password = (string) $request->get_param('password');
     $display_name = sanitize_text_field($request->get_param('display_name'));
@@ -150,6 +161,10 @@ function golf_simulator_theme_mobile_membership_guest_checkout(WP_REST_Request $
 function golf_simulator_theme_mobile_membership_bridge() {
     if (empty($_GET['ttn_mobile_membership_bridge'])) {
         return;
+    }
+
+    if (!golf_simulator_theme_memberships_open_for_signup()) {
+        wp_die('Membership enrollment is not open yet. Please sign up on the website to get an opening alert.', '', array('response' => 403));
     }
 
     $token = sanitize_text_field(wp_unslash($_GET['ttn_mobile_membership_bridge']));

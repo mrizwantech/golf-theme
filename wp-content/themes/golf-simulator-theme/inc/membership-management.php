@@ -110,6 +110,13 @@ function golf_simulator_theme_validate_membership_upgrade_checkout($data, $error
     }
     foreach (WC()->cart->get_cart() as $item) {
         $meta = $item['golf_simulator_membership'] ?? array();
+        $product = $item['data'] ?? null;
+        $sku = $product && method_exists($product, 'get_sku') ? (string) $product->get_sku() : '';
+        if (!golf_simulator_theme_memberships_open_for_signup()
+            && (!empty($meta['package_name']) || strpos($sku, 'membership-') === 0)) {
+            $errors->add('membership_sales_closed', 'Membership enrollment is not open yet. Sign up on the website to get an opening alert.');
+            continue;
+        }
         if (empty($meta['is_upgrade'])) {
             continue;
         }

@@ -8,6 +8,17 @@ $posts = array();
 $meta = array();
 $titles = array();
 
+class WP_Error {
+    public $code;
+
+    public function __construct($code) {
+        $this->code = $code;
+    }
+}
+
+class WP_REST_Request {}
+
+function golf_simulator_theme_memberships_open_for_signup() { return false; }
 function add_action($hook, $callback) {}
 function golf_simulator_theme_get_default_membership_packages() {
     return array(
@@ -52,4 +63,8 @@ foreach ($overrides as $index => $package) {
     unset($package['thumbnail_url'], $defaults[$index]['thumbnail_url']);
     check_packages($package === $defaults[$index], 'Thumbnail changes must not change package pricing, features, or checkout slugs.');
 }
-echo "Membership packages passed: thumbnails, tier fallback, legacy EAGLE mapping, and unchanged package fields.\n";
+$closed_checkout = golf_simulator_theme_mobile_membership_checkout(new WP_REST_Request());
+check_packages($closed_checkout instanceof WP_Error && $closed_checkout->code === 'membership_sales_closed', 'Mobile membership checkout must stay blocked until enrollment opens.');
+$closed_guest_checkout = golf_simulator_theme_mobile_membership_guest_checkout(new WP_REST_Request());
+check_packages($closed_guest_checkout instanceof WP_Error && $closed_guest_checkout->code === 'membership_sales_closed', 'Guest checkout must be blocked before creating an account.');
+echo "Membership packages passed: tier data, thumbnail fallback, and closed mobile checkout guards.\n";
